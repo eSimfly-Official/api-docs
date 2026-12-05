@@ -33,12 +33,18 @@ RESPONSE 200
       manual_installation: { smdp_address, activation_code, lpa_format },
       direct_apple_installation_url, direct_android_installation_url, flag_url, created_at,
       is_pending, phone_number, imsi, sim_status, esim_status, profile_status,
-      install_pin, sim_pin, apn, breakout_country, breakout_country_code }],
+      install_pin, sim_pin, apn, has_hotspot, breakout_country, breakout_country_code, fair_usage }],
     pagination: { page, limit, total, total_pages } } }
   Status mapping: NEW (not activated), ACTIVE, EXPIRED, CANCELLED, DEPLETED, DELETED.
   install_pin: 6-digit ePIN some eSIMs ask for WHILE INSTALLING — show it with the QR code (null = none).
-  sim_pin: SIM PIN delivered with the eSIM (null = none). apn: set only when data may need a manual APN
-  (null = automatic). breakout_country(_code): IP exit country. Codes are read live, never stored.
+  sim_pin: SIM PIN delivered with the eSIM (null = none). apn: the APN to enter if data does not connect
+  by itself — every eSIMfly eSIM has one ("plus" or "internet"); other eSIMs only when the provider says a
+  manual APN may be needed (null = automatic). has_hotspot: same as the package - true = allowed, false =
+  not supported (true on eSIMfly eSIMs, phone-number lines, Russia Local), null = not known.
+  breakout_country(_code): IP exit country, same as the package ("United Kingdom"/"GB" on eSIMfly eSIMs
+  and UK lines, "France"/"FR" on Global 20/50/100 GB and French lines, Spain/ES, Russia/RU). fair_usage: unlimited eSIMs only, same object as on the
+  package - eSIMfly { applies: true, full_speed_gb: 3, period: "day", speed_after: "1 Mbps" }; Local
+  eSIMs such as Russia Local { applies: false } = never slowed; null = limited or no stated policy. Codes are read live, never stored.
 
 INTEGRATION PATTERN
 1. Populate our esims table from POST /esims/order responses at purchase time. Do not "import" eSIMs

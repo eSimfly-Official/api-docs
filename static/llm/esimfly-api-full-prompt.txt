@@ -81,7 +81,7 @@ A) CATALOGUE — sync GET /esims/packages into your own database. Do NOT proxy i
    - Upsert by package_code. Store: name, region, type (local|regional|global|enterprise),
      data_amount_gb, validity_days, cost, currency, is_unlimited, has_voice, has_sms,
      features (JSON), countries (JSON array of ISO codes, may be absent), locationNetworkList
-     (JSON), networks (JSON), provider extras if present (phone_number, network_carrier,
+     (JSON), networks (JSON), provider extras if present (apn, phone_number, network_carrier,
      has_5g, has_hotspot, can_extend, is_recurring, activation_policy, data_breakdown,
      voice_details, speed, breakout_country, breakout_country_code, daily_data_gb, notes),
      plus your own columns: last_seen_at, is_active, sell_price.
@@ -193,11 +193,21 @@ orders = number of sales, top-ups = number of top-ups, usage lookups = customer 
   type=local includes "localesim" (Local eSIMs: single-country plans on a local carrier profile);
   type=localesim returns only those.
   -> { success, data: { packages: Package[], pagination: { page, limit, total, total_pages } } }
-  Package: { package_code, name, region, type, data_amount_gb, validity_days, cost, currency,
+  Package: { package_code, name, region, type, data_amount_gb, validity_days (100000 = never expires),
+    cost, currency, activation_policy? ("on_first_connection"/"first_use" = validity starts at first
+    network connection, "immediate" = at purchase; every eSIMfly package: "on_first_connection"),
     features: { voice_minutes, sms_count, is_rechargeable }, is_unlimited, has_voice, has_sms,
     countries?: ["US",...], locationNetworkList: [{ locationName, locationLogo,
     operatorList: [{ operatorName, networkType }] }], networks?: [{ network_id, network_name,
     network_type, country_code, country_name, country_iso2, continent, mcc_code, mnc_code }],
+    has_hotspot?: boolean (hotspot / tethering: true = allowed, false = not supported; true on every
+      eSIMfly package, the UK / France / Spain phone-number lines and Russia Local; omitted = not stated),
+    apn?: string (the APN to type in if data does not connect: eSIMfly "plus" or "internet"; also the
+      few plans whose provider requires one, e.g. "netmon.vodafone.it"; omitted = automatic),
+    fair_usage?: { applies, full_speed_gb, period: "day"|"plan", speed_after } (unlimited packages
+      only; eSIMfly = { true, 3, "day", "1 Mbps" }: 3 GB/day full speed then 1 Mbps until the day
+      resets; "plan" = one allowance for the whole plan; applies=false = truly unlimited (Local
+      eSIMs e.g. rl_RU-*, own-number lines, "No-Throttling" plans); omitted = no stated policy),
     // features.voice_minutes / sms_count: a number OR the string "unlimited"
     // phone-number line extras (optional):
     phone_number, network_carrier, has_5g, has_hotspot, can_extend, is_recurring,
@@ -205,7 +215,9 @@ orders = number of sales, top-ups = number of top-ups, usage lookups = customer 
     roaming: { data_gb, zone } (data_amount_gb = home allowance, roaming = allowance in `zone`),
     voice_description, flag_url, cost_usd (same buy price in USD, some providers),
     // plan details (optional, some providers; missing = null):
-    speed ("4G"|"5G"|"4G/5G"), breakout_country + breakout_country_code (IP exit country),
+    speed ("4G"|"5G"|"4G/5G"), breakout_country + breakout_country_code (IP exit country;
+    "United Kingdom"/"GB" on every eSIMfly package, "France"/"FR" on Global 20/50/100 GB 31 Days;
+    phone-number lines and Local eSIMs: their home network's country - UK GB, French FR, Spanish ES, Russia RU),
     daily_data_gb (day-based plans: high-speed GB per day),
     notes: string[] (provider-stated restrictions / setup steps in English - show before purchase) }
   type may also be "localesim" (single-country plan on a local carrier profile).
@@ -265,11 +277,17 @@ orders = number of sales, top-ups = number of top-ups, usage lookups = customer 
        manual_installation: { smdp_address, activation_code, lpa_format },
        direct_apple_installation_url, direct_android_installation_url, flag_url, created_at,
        is_pending, phone_number, imsi, sim_status, esim_status, profile_status,
-       install_pin, sim_pin, apn, breakout_country, breakout_country_code }], pagination } }
+       install_pin, sim_pin, apn, has_hotspot, breakout_country, breakout_country_code, fair_usage }],
+       pagination } }
   Unlimited plans: total_mb = 0, remaining_mb = 0, is_unlimited = true.
   install_pin: 6-digit ePIN some eSIMs ask for WHILE INSTALLING - give it to the customer with the
-  QR code (null = none). sim_pin: SIM PIN shipped with the eSIM (null = none). apn: set only when
-  data may need a manual APN (null = automatic). Codes are read live, never stored.
+  QR code (null = none). sim_pin: SIM PIN shipped with the eSIM (null = none). apn: the APN to enter
+  if data does not connect by itself - every eSIMfly eSIM has one ("plus" or "internet"); others only
+  when a manual APN may be needed (null = automatic). has_hotspot: same as the package - true = allowed,
+  false = not supported, null = not known. breakout_country(_code): same as the package (IP exit
+  country). fair_usage: unlimited eSIMs only, same object as on the package
+  (eSIMfly: 3 GB/day full speed then 1 Mbps; Local eSIMs such as Russia Local: applies=false, never
+  slowed; null = limited or no stated policy). Codes are read live, never stored.
 
 3.8 GET /esims/usage/query?iccid=<iccid>   (or ?order_id=<orderReference>)
   -> { success, data: { esim: { iccid, order_id, package_name, status },

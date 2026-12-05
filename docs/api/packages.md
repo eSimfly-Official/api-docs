@@ -106,7 +106,11 @@ This endpoint requires HMAC authentication. See [Authentication](/docs/api-authe
             "mcc_code": "310",
             "mnc_code": "260"
           }
-        ]
+        ],
+        "has_hotspot": true,
+        "apn": "plus",
+        "breakout_country": "United Kingdom",
+        "breakout_country_code": "GB"
       }
     ],
     "pagination": {
@@ -175,7 +179,8 @@ This endpoint requires HMAC authentication. See [Authentication](/docs/api-authe
 | region | String | Region or country name |
 | type | String | Package type: `"local"`, `"localesim"` (single-country plan on a local carrier profile), `"regional"`, `"global"`, or `"enterprise"` for an enterprise self-service account's own packages |
 | data_amount_gb | Number | Data allowance in GB |
-| validity_days | Integer | Validity period in days |
+| validity_days | Integer | Validity period in days, counted from the moment `activation_policy` says validity starts. `100000` means the plan does not expire (Non-Expiring and Cruise Satellite plans) |
+| activation_policy | String | When validity starts: `"on_first_connection"` / `"first_use"` = when the eSIM first connects to a network; `"immediate"` = at purchase. `"on_first_connection"` on every eSIMfly package; returned on Local eSIMs and phone-number lines too. Omitted when the provider does not say |
 | cost | Number | Your buy price, in `currency` — the price an order charges |
 | currency | String | Your account (wallet) currency: `USD`, `IQD`, `EUR`, `CHF` or `NOK` (`EUR` for an [enterprise account](/docs/enterprise-accounts)) |
 | cost_usd | Number/null | The same buy price in USD before conversion (some providers only) |
@@ -190,6 +195,40 @@ This endpoint requires HMAC authentication. See [Authentication](/docs/api-authe
 | countries | Array | ISO country codes covered by the package, e.g. `["AT","BE","DE"]`. Useful for regional/global packages to see exactly which countries are included. For a local plan that includes roaming (e.g. a UK plan with roaming in Europe) this lists the home country **and** every roaming country |
 | locationNetworkList | Array | Detailed network coverage by location |
 | networks | Array | Raw per-network coverage rows with MCC/MNC and continent detail (eSIMfly packages). See [Networks Structure](#networks-structure) |
+| has_hotspot | Boolean | Personal hotspot / tethering: `true` = allowed, `false` = not supported. `true` on every eSIMfly package, on the phone-number lines (UK, France, Spain) and on Russia Local plans; set per package elsewhere. Omitted when the provider does not say |
+| apn | String | The APN to enter in the phone's mobile data settings if data does not connect by itself. eSIMfly packages: `"plus"` or `"internet"`, depending on the package (phones normally set it automatically). Also set on the few packages whose provider requires a manual APN, e.g. `"netmon.vodafone.it"`. Omitted when the APN is set automatically. The same value is returned on the eSIM by [`GET /esims`](/docs/api/esims) |
+| fair_usage | Object | Unlimited packages only: the fair usage policy. See [Unlimited Plans and Fair Usage](#unlimited-plans-and-fair-usage) |
+
+### Unlimited Plans and Fair Usage
+
+Unlimited packages (`is_unlimited: true`) carry a `fair_usage` object that says whether, and when, the speed is reduced:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| applies | Boolean | `true`: full speed up to an allowance, then reduced speed. `false`: truly unlimited, never slowed down |
+| full_speed_gb | Number/null | Full-speed data before the speed is reduced. `null` when `applies` is `false` |
+| period | String/null | `"day"`: the allowance resets every day. `"plan"`: one allowance for the whole plan. `null` when `applies` is `false` |
+| speed_after | String/null | Speed once the allowance is used, e.g. `"1 Mbps"`. `null` when `applies` is `false`, or when the speed is not stated |
+
+eSIMfly unlimited packages: full speed for the first 3 GB each day, then 1 Mbps until the day resets. Other unlimited packages give their own values in the same fields:
+
+```json
+"fair_usage": { "applies": true, "full_speed_gb": 3, "period": "day", "speed_after": "1 Mbps" }
+```
+
+Unlimited plans with a high-speed allowance for the whole plan, such as `United States Unlimited (25 GB high-speed) 30 Days`:
+
+```json
+"fair_usage": { "applies": true, "full_speed_gb": 25, "period": "plan", "speed_after": "512 kbps" }
+```
+
+Truly unlimited packages: Local eSIMs (`type: "localesim"`, e.g. Russia Local Unlimited `rl_RU-3D`, `rl_RU-7D`, …), unlimited plans that come with their own phone number, and plans named "No-Throttling":
+
+```json
+"fair_usage": { "applies": false, "full_speed_gb": null, "period": null, "speed_after": null }
+```
+
+`fair_usage` is omitted on limited packages, and on the few unlimited packages whose provider states no policy (for example a plan with a fixed speed such as `Japan Unlimited-10Mbps`). Check the package's `notes` for those.
 
 ### Additional Fields (Phone-Number Line Packages)
 
@@ -200,10 +239,10 @@ These fields are included for packages that come with a phone number (UK, France
 | phone_number | Object/null | Included phone number (`country`, `prefix`) |
 | network_carrier | String/null | Carrier name (e.g., "O2", "Vodafone") |
 | has_5g | Boolean | 5G support |
-| has_hotspot | Boolean | Hotspot/tethering support |
+| has_hotspot | Boolean | Hotspot/tethering support (eSIMfly packages carry it too, see above) |
 | can_extend | Boolean | Can be extended after expiry |
 | is_recurring | Boolean | Legacy flag. Lines are always sold for one period; use `can_extend` to decide whether renewals are offered |
-| activation_policy | String | `"immediate"`, `"first_use"` or `"on_first_connection"` |
+| activation_policy | String | `"immediate"`, `"first_use"` or `"on_first_connection"` (see [Package Fields](#package-fields)) |
 | data_breakdown | Object/null | UK vs roaming data split (`uk_data_gb`, `roaming_data_gb`) |
 | roaming | Object/null | `{ data_gb, zone }`. On these lines `data_amount_gb` is the **home-country** allowance; `roaming` is the allowance usable while roaming in `zone` (e.g. `"EU"`, `"EU27 + UK"`) |
 | voice_description | String/null | The voice allowance in the provider's own words, e.g. `"Unlimited Spain + 1'000 min International"` |
@@ -216,7 +255,7 @@ Packages from some providers carry extra detail. These fields are omitted when a
 | Field | Type | Description |
 |-------|------|-------------|
 | speed | String/null | Network generation, e.g. `"4G"`, `"5G"` or `"4G/5G"` (5G where available, 4G elsewhere) |
-| breakout_country | String/null | Country the data breaks out to the internet in, i.e. the country the eSIM's IP address appears to be in, e.g. `"Netherlands"`. Can differ from the country you are in |
+| breakout_country | String/null | Country the data breaks out to the internet in, i.e. the country the eSIM's IP address appears to be in, e.g. `"Netherlands"`. Can differ from the country you are in. Every eSIMfly package breaks out in the `"United Kingdom"` (`GB`), and the `Global 20/50/100 GB 31 Days` packages in `"France"` (`FR`), wherever the eSIM is used. Phone-number lines and Local eSIMs break out in their home network's country: O2 / Vodafone UK lines in the United Kingdom, French lines (Bouygues Telecom, SFR) in France, Spanish lines in Spain, Russia Local in Russia |
 | breakout_country_code | String/null | ISO code of `breakout_country`, e.g. `"NL"` |
 | daily_data_gb | Number/null | Day-based plans: high-speed data per day in GB (e.g. `5` for a "5 GB/day" plan). `null` when the plan states no daily cap |
 | notes | Array of strings | Provider-stated restrictions and setup steps, in English — show them to your customer before purchase. Examples: `"Hotspot / tethering is not supported"`, `"After 50 GB, speed drops to 128 kbps"`, `"If mobile data doesn't work, set the APN manually to netmon.vodafone.it"`, `"Installing asks for a 6-digit ePIN - it is shown on your eSIM page after purchase"`. Empty when there is nothing to note |

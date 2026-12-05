@@ -37,19 +37,33 @@ RESPONSE 200
   Package = {
     package_code: string (OPAQUE — "1648812", "1654977", "ent_1234567"),
     name, region, type: "local"|"localesim"|"regional"|"global"|"enterprise",
-    data_amount_gb: number, validity_days: int, cost: number (YOUR buy price = what an order charges),
+    data_amount_gb: number, validity_days: int (100000 = never expires), cost: number (YOUR buy price = what an order charges),
+    activation_policy?: "on_first_connection"|"first_use"|"immediate",   // when validity starts: first network connection
+                                           // or at purchase ("immediate"). Every eSIMfly package: "on_first_connection"
     currency: "USD"|"IQD"|"EUR"|"CHF"|"NOK" (account wallet currency), cost_usd?, flag_url?,
     features: { voice_minutes: number|"unlimited", sms_count: number|"unlimited", is_rechargeable },
     is_unlimited, has_voice, has_sms,
     countries?: ["AT","BE",...]            // ISO alpha-2 — full coverage list (regional/global; a local plan with roaming lists home + roaming countries)
     locationNetworkList: [{ locationName, locationLogo, operatorList: [{ operatorName, networkType }] }],
     networks?: [{ network_id, network_name, network_type, country_code, country_name, country_iso2, continent, mcc_code, mnc_code }],
+    has_hotspot?: boolean,                 // hotspot / tethering: true = allowed, false = not supported (true on every eSIMfly
+                                           // package, the UK / France / Spain phone-number lines and Russia Local); omitted = not stated
+    apn?: string,                          // the APN to type in if data does not connect by itself: eSIMfly "plus" or "internet";
+                                           // also the few plans whose provider requires one (e.g. "netmon.vodafone.it"); omitted = automatic
+    fair_usage?: { applies: boolean, full_speed_gb: number|null, period: "day"|"plan"|null, speed_after: string|null },
+                                           // unlimited packages only. eSIMfly: { true, 3, "day", "1 Mbps" } = 3 GB/day full
+                                           // speed, then 1 Mbps until the day resets. "plan" = one allowance for the whole plan
+                                           // (US "25 GB high-speed" lines: { true, 25, "plan", "512 kbps" }). applies=false =
+                                           // truly unlimited, never slowed (Local eSIMs e.g. rl_RU-*, own-number lines,
+                                           // "No-Throttling" plans). Omitted = no stated policy (read `notes`)
     // phone-number line extras (optional): phone_number, network_carrier, has_5g, has_hotspot, can_extend,
     // is_recurring, activation_policy: "immediate"|"first_use"|"on_first_connection", data_breakdown,
     // roaming: { data_gb, zone } (data_amount_gb = HOME allowance; roaming = allowance inside `zone`),
     // voice_description (provider wording), voice_details
     // plan details (optional, some providers; missing = null):
-    // speed: "4G"|"5G"|"4G/5G", breakout_country + breakout_country_code (IP exit country, e.g. "Netherlands"/"NL"),
+    // speed: "4G"|"5G"|"4G/5G", breakout_country + breakout_country_code (IP exit country, e.g. "Netherlands"/"NL";
+    // every eSIMfly package: "United Kingdom"/"GB"; Global 20/50/100 GB 31 Days: "France"/"FR"; phone-number
+    // lines and Local eSIMs: their home network's country - UK lines GB, French lines FR, Spanish ES, Russia Local RU),
     // daily_data_gb (day-based plans: high-speed GB per day), notes: string[] (provider-stated restrictions and
     // setup steps in English, e.g. "Hotspot / tethering is not supported" — show them to the customer before purchase)
   }
