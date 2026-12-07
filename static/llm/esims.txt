@@ -37,7 +37,8 @@ RESPONSE 200
     pagination: { page, limit, total, total_pages } } }
   Status mapping: NEW (not activated), ACTIVE, EXPIRED, CANCELLED, DEPLETED, DELETED.
   install_pin: 6-digit ePIN some eSIMs ask for WHILE INSTALLING — show it with the QR code (null = none).
-  sim_pin: SIM PIN delivered with the eSIM (null = none). apn: the APN to enter if data does not connect
+  sim_pin: SIM PIN delivered with the eSIM (null = none; phone-number lines: fetch PIN/PUK on request with
+  POST /esims/sim-codes, never per row of this list). apn: the APN to enter if data does not connect
   by itself — every eSIMfly eSIM has one ("plus" or "internet"); other eSIMs only when the provider says a
   manual APN may be needed (null = automatic). has_hotspot: same as the package - true = allowed, false =
   not supported (true on eSIMfly eSIMs, phone-number lines, Russia Local), null = not known.

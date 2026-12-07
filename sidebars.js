@@ -113,6 +113,11 @@ const sidebars = {
         },
         {
           type: 'doc',
+          id: 'api/sim-codes',
+          label: 'SIM PIN & PUK',
+        },
+        {
+          type: 'doc',
           id: 'api/send-sms',
           label: 'Send SMS',
         },

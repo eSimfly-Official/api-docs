@@ -140,7 +140,7 @@ This endpoint requires HMAC authentication. See [Authentication](/docs/api-authe
 | esim_status | String/null | Human-readable lifecycle label: `New`, `Assigned (Not Installed)`, `Installed`, `Active`, `Not Active` |
 | profile_status | String/null | eSIM profile (BPP) install status (e.g. `Enable`, `Disable`) |
 | install_pin | String/null | 6-digit installation ePIN. Some eSIMs ask for it on the phone **while installing** — give it to your customer together with the QR code. `null` when the eSIM needs none |
-| sim_pin | String/null | SIM PIN delivered with the eSIM, for eSIMs that ship one. Needed only if the phone asks for a SIM PIN. `null` otherwise |
+| sim_pin | String/null | SIM PIN delivered with the eSIM, for eSIMs that ship one. Needed only if the phone asks for a SIM PIN. `null` otherwise. Phone-number lines: get PIN / PUK / PIN2 / PUK2 from [`POST /esims/sim-codes`](/docs/api/sim-codes) |
 | apn | String/null | APN to enter in the phone's mobile data settings if data does not connect by itself. eSIMfly eSIMs: `"plus"` or `"internet"`, depending on the package (phones normally set it automatically). Other eSIMs: set only when the provider says data may need a manual APN. `null` means the APN is configured automatically |
 | has_hotspot | Boolean/null | Personal hotspot / tethering: `true` = allowed, `false` = not supported. Same value as the eSIM's package (`true` on eSIMfly eSIMs, phone-number lines and Russia Local). `null` when not known for the package |
 | breakout_country | String/null | Country the data breaks out to the internet in (the country the eSIM's IP address appears to be in). Same value as the eSIM's package: `"United Kingdom"` on eSIMfly eSIMs and UK lines, `"France"` on the Global 20/50/100 GB packages and French lines, and so on |
@@ -376,6 +376,7 @@ Example manual installation data:
 ### Installation ePIN, SIM PIN and APN
 - **install_pin**: a few eSIM profiles ask for a 6-digit ePIN while installing. When `install_pin` is set, show it to your customer next to the QR code — without it the eSIM cannot be installed.
 - **sim_pin**: when set, the SIM PIN to enter if the phone asks for one after installing.
+- **PIN / PUK of phone-number lines**: not in this list. Fetch them on request with [`POST /esims/sim-codes`](/docs/api/sim-codes).
 - **apn**: when set, tell your customer to enter this APN in the mobile data settings if data does not work. `null` = automatic. Every eSIMfly eSIM carries one (`"plus"` or `"internet"`).
 - **has_hotspot**: `true` means your customer may share the connection as a personal hotspot.
 - The package's `notes`, `apn` and `has_hotspot` (see [Get All Packages](/docs/api/packages)) describe these before purchase.

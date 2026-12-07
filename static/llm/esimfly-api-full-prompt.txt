@@ -13,7 +13,7 @@ If the project is Node.js/TypeScript, do NOT hand-write HTTP calls: `npm install
 (https://github.com/eSimfly-Official/esimfly-sdk-nodejs). `new ESIMfly({ accessCode, secretKey })`
 exposes balance.get(), packages.list()/listAll()/sync(), orders.create({ packageCode, quantity,
 idempotencyKey })/get()/waitForEsim()/list(), esims.list()/find()/usage()/status()/networkEvents()/
-usageReport()/suspend()/activate()/cancel()/sendSms(), topups.packages()/create({ iccid, packageCode,
+usageReport()/simCodes()/suspend()/activate()/cancel()/sendSms(), topups.packages()/create({ iccid, packageCode,
 idempotencyKey })/get(), webhooks.get()/set(), plus verifyWebhookSignature()/constructWebhookEvent()
 (use 0.2.0+ for idempotent top-ups). It already implements
 sections 1, 2 and 4 below (signing, fresh request ids, typed ESIMflyError with `code`, idempotent
@@ -157,6 +157,7 @@ F) DIAGNOSTICS — support tools only, never in crons, never on page load.
    - POST /esims/suspend { action: "suspend"|"activate" }  (eSIMfly eSIMs only)
    - POST /esims/cancel  (only before activation; refunds to balance; idempotent-safe)
    - POST /esims/send-sms { message <=500 chars }
+   - POST /esims/sim-codes (PIN/PUK of a phone-number line, live; owner-only "Show codes", never cached)
 
 G) WEBHOOKS — configure once, verify always.
    - PUT /webhooks { "webhook_url": "https://…", "events": ["esim.installed", "esim.status.changed", "esim.usage.threshold"] }
@@ -281,7 +282,8 @@ orders = number of sales, top-ups = number of top-ups, usage lookups = customer 
        pagination } }
   Unlimited plans: total_mb = 0, remaining_mb = 0, is_unlimited = true.
   install_pin: 6-digit ePIN some eSIMs ask for WHILE INSTALLING - give it to the customer with the
-  QR code (null = none). sim_pin: SIM PIN shipped with the eSIM (null = none). apn: the APN to enter
+  QR code (null = none). sim_pin: SIM PIN shipped with the eSIM (null = none; phone-number lines carry
+  PIN/PUK in POST /esims/sim-codes instead). apn: the APN to enter
   if data does not connect by itself - every eSIMfly eSIM has one ("plus" or "internet"); others only
   when a manual APN may be needed (null = automatic). has_hotspot: same as the package - true = allowed,
   false = not supported, null = not known. breakout_country(_code): same as the package (IP exit
@@ -307,6 +309,13 @@ orders = number of sales, top-ups = number of top-ups, usage lookups = customer 
        events: [{ time, event_type: "attach"|"data_session"|"location_update", req_type,
        operator, mcc, mnc, country, country_iso2, msisdn, apn, connection_type,
        data_response, is_allowed }] } }   (last 7 days, newest first)
+
+3.10b POST /esims/sim-codes   Body: { iccid } | { esimId }   (LIVE from the operator; Cache-Control: no-store)
+  -> { success, data: { iccid, pin|null, puk|null, pin2|null, puk2|null, install_pin|null } }
+  SIM lock codes of a phone-number line: PIN if the phone asks for one, PUK after 3 wrong PINs;
+  install_pin = ePIN asked WHILE INSTALLING. Show to the line's owner only, on request; never log them.
+  Errors: MISSING_IDENTIFIER | NOT_SUPPORTED (no SIM codes: data-only eSIM) | FORBIDDEN | ESIM_NOT_FOUND
+  | 404 SIM_CODES_NOT_AVAILABLE | 409 ESIM_PENDING (not delivered yet) | 502 PROVIDER_ERROR (retry).
 
 3.11 POST /esims/usage-report   Body: { iccid|esimId, days?: 7 (max 90) }
   -> { success, data: { iccid, period_days, start_date, end_date,

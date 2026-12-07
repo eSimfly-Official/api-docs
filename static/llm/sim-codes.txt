@@ -1,0 +1,47 @@
+# eSIMfly Business API — SIM PIN & PUK (POST /esims/sim-codes) — prompt for AI coding assistants
+
+TASK: add a "Show SIM codes" action for a customer's phone-number line that fetches its PIN / PUK /
+PIN2 / PUK2 on demand and shows them to the line's owner only. Never fetch on page load, in lists or
+in crons.
+
+COMMON RULES (apply to every eSIMfly request)
+- Base URL: https://esimfly.net/api/v1/business
+- Headers on every call: RT-AccessCode (esf_...), RT-RequestID (fresh UUID v4 per request; reuse -> 400 DUPLICATE_REQUEST),
+  RT-Timestamp (ms since epoch; >5 min old -> 401 INVALID_TIMESTAMP),
+  RT-Signature = UPPERCASE hex HMAC-SHA256(secretKey, timestamp + requestId + accessCode + rawBody).
+  rawBody = "" for GET; for POST/PUT sign the exact body string you send, with Content-Type: application/json.
+- Keep access code + secret key server-side in env vars. Never ship them to a browser or mobile app.
+- Responses: { success: true, ... } or { success: false, error|message, code }. Branch on `success` and `code`.
+- Rate limits are per API key, shown in the business dashboard (typically 100/minute, 1,000/hour, 10,000/day) -> RATE_LIMIT_EXCEEDED. Pace bulk work at <= 1 req/s.
+- Read `currency` from responses (USD | IQD | EUR | CHF | NOK = the account wallet currency; prices are quoted and charged in it). Never hard-code it. IQD amounts are integers.
+- Package codes are opaque strings: store and send back verbatim, never parse or prefix them.
+- Node.js/TypeScript: use the official SDK instead of raw HTTP — `npm install @esimfly/sdk`
+  (https://github.com/eSimfly-Official/esimfly-sdk-nodejs); it implements these rules. Other languages: implement the contract below.
+- Full multi-endpoint prompt: https://docs.esimfly.net/llm/esimfly-api-full-prompt.txt
+
+ENDPOINT
+  POST https://esimfly.net/api/v1/business/esims/sim-codes
+  Body: { "iccid": "8934071234567890123" }   or   { "esimId": 15757 }
+  SDK (0.6.0+): await esimfly.esims.simCodes({ iccid })
+
+RESPONSE 200   (Cache-Control: no-store — read live from the operator, never stored by eSIMfly)
+  { success: true, data: { iccid, pin|null, puk|null, pin2|null, puk2|null, install_pin|null } }
+  pin: entered if the phone asks for a SIM PIN. puk: unlocks the SIM after 3 wrong PINs. pin2/puk2: rarely used.
+  install_pin: 6-digit ePIN some eSIMs ask for WHILE INSTALLING (not a SIM PIN).
+  Any field may be null (the operator has no such code).
+
+ERRORS: 400 MISSING_IDENTIFIER; 400 NOT_SUPPORTED (data-only eSIM, no SIM codes); 403 FORBIDDEN;
+  404 ESIM_NOT_FOUND; 404 SIM_CODES_NOT_AVAILABLE (operator returned none); 409 ESIM_PENDING (line paid
+  for, not delivered yet — retry later); 502 PROVIDER_ERROR (operator unreachable — safe to retry).
+
+INTEGRATION PATTERN
+1. Only lines with a phone number need this: show a "Show SIM codes" button on the customer's eSIM page,
+   behind the customer's own login. Hide it when a previous call returned NOT_SUPPORTED.
+2. Call the endpoint server-side when the button is clicked; return the codes to that customer only.
+3. Treat the codes like a password: no logging, no analytics events, no plain-text email, no long-lived
+   cache. If you must keep them, encrypt at rest.
+4. Display PIN and PUK with copy buttons and the hint "After 3 wrong PIN attempts the SIM locks and asks
+   for the PUK". Show install_pin separately, next to the QR code, when it is set.
+5. ESIM_PENDING: show "still being prepared, try again shortly". PROVIDER_ERROR: offer a retry.
+
+DELIVERABLE: getSimCodes(iccid) in the shared server client plus the owner-only "Show SIM codes" panel.

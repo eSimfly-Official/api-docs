@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 2026-12-07 — SIM PIN & PUK
+
+- **New endpoint `POST /esims/sim-codes`:** the PIN, PUK, PIN2 and PUK2 of a phone-number line (and the
+  installation ePIN some eSIMs ask for), read live from the operator and never stored. New error codes
+  `ESIM_PENDING` (409) and `SIM_CODES_NOT_AVAILABLE` (404). Node.js SDK 0.6.0: `esims.simCodes()`.
+- **Renewals by the month:** the Spain number lines (`can_extend: true` in `GET /esims/packages`) renew
+  through `POST /esims/renew` with an optional `months` (1-12), charged at the plan's price per month x
+  months, and only after the network extended the line. `GET /esims/renew` returns `minMonths` /
+  `maxMonths` (1 / 1 on lines that renew one period per call; those reject other values with
+  `INVALID_MONTHS`). Node.js SDK 0.6.0: `esims.renew(id, { months })`.
+
 ### 2026-11-26 — Phone-number lines, response cleanups
 
 - **Orders:** `recurring` is ignored — phone-number lines are sold one period at a time.

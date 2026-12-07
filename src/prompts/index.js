@@ -12,6 +12,7 @@ import esims from '@site/static/llm/esims.txt';
 import esimsUsage from '@site/static/llm/esims-usage.txt';
 import esimStatus from '@site/static/llm/esim-status.txt';
 import networkEvents from '@site/static/llm/network-events.txt';
+import simCodes from '@site/static/llm/sim-codes.txt';
 import usageReport from '@site/static/llm/usage-report.txt';
 import suspendEsim from '@site/static/llm/suspend-esim.txt';
 import cancelEsim from '@site/static/llm/cancel-esim.txt';
@@ -69,6 +70,11 @@ const prompts = {
     text: networkEvents,
     title: 'Network Events',
     pattern: 'Diagnostic timeline for "no data" tickets; on demand, 5-minute cache, highlight wrong-network events',
+  },
+  'sim-codes': {
+    text: simCodes,
+    title: 'SIM PIN & PUK',
+    pattern: 'Owner-only "Show SIM codes" button on a phone-number line; fetched live on click, never logged or cached',
   },
   'usage-report': {
     text: usageReport,

@@ -35,6 +35,7 @@ low-data events so you rarely need to poll usage at all. Diagnostics (live statu
 | `GET /orders` | Daily incremental finance reconciliation (`from_date`) | ~5 / day |
 | `POST /esims/status`, `/network-events`, `/usage-report` | Support console buttons, throttled | on demand |
 | `POST /esims/suspend`, `/cancel`, `/send-sms` | Explicit operator / customer actions | on demand |
+| `POST /esims/sim-codes` | "Show SIM codes" on a phone-number line, owner only; never cached | on demand |
 | `PUT /webhooks` | Once. Subscribe to `esim.installed`, `esim.status.changed`, `esim.usage.threshold`; verify signature, dedupe, answer 2xx fast | once |
 
 Rate limits are per API key and shown in the dashboard (typically **100 requests/minute, 1,000/hour, 10,000/day**). The design
@@ -84,7 +85,7 @@ not need to read the rest of these docs.
 
 Every endpoint page has its own prompt with the same rules, scoped to that endpoint. Use these when
 you only need one capability (for example adding top-ups to an existing integration). Do **not**
-paste all fifteen to build a full integration — use the complete prompt above instead.
+paste all sixteen to build a full integration — use the complete prompt above instead.
 
 | Endpoint | Prompt |
 |---|---|
@@ -97,6 +98,7 @@ paste all fifteen to build a full integration — use the complete prompt above 
 | Query eSIM Usage | [page](/docs/api/esims-usage) · [raw](/llm/esims-usage.txt) |
 | eSIM Status (live) | [page](/docs/api/esim-status) · [raw](/llm/esim-status.txt) |
 | Network Events | [page](/docs/api/network-events) · [raw](/llm/network-events.txt) |
+| SIM PIN & PUK | [page](/docs/api/sim-codes) · [raw](/llm/sim-codes.txt) |
 | Usage Report | [page](/docs/api/usage-report) · [raw](/llm/usage-report.txt) |
 | Suspend / Activate eSIM | [page](/docs/api/suspend-esim) · [raw](/llm/suspend-esim.txt) |
 | Cancel eSIM | [page](/docs/api/cancel-esim) · [raw](/llm/cancel-esim.txt) |
