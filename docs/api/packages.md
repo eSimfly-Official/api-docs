@@ -240,7 +240,7 @@ These fields are included for packages that come with a phone number (UK, France
 | network_carrier | String/null | Carrier name (e.g., "O2", "Vodafone") |
 | has_5g | Boolean | 5G support |
 | has_hotspot | Boolean | Hotspot/tethering support (eSIMfly packages carry it too, see above) |
-| can_extend | Boolean | Can be extended after expiry |
+| can_extend | Boolean | Phone-number line that can be renewed on the same number, see [Renew Phone-Number Line](/docs/api/renew) |
 | is_recurring | Boolean | Legacy flag. Lines are always sold for one period; use `can_extend` to decide whether renewals are offered |
 | activation_policy | String | `"immediate"`, `"first_use"` or `"on_first_connection"` (see [Package Fields](#package-fields)) |
 | data_breakdown | Object/null | UK vs roaming data split (`uk_data_gb`, `roaming_data_gb`) |

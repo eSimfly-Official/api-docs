@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   months, and only after the network extended the line. `GET /esims/renew` returns `minMonths` /
   `maxMonths` (1 / 1 on lines that renew one period per call; those reject other values with
   `INVALID_MONTHS`). Node.js SDK 0.6.0: `esims.renew(id, { months })`.
+- **Docs:** new page [Renew Phone-Number Line](/docs/api/renew) with its AI prompt, covering the quote, the renewal,
+  `months`, the `Idempotency-Key`, the 202 `processing` answer and every error code. `can_extend` in Get All
+  Packages links to it.
 
 ### 2026-11-26 — Phone-number lines, response cleanups
 

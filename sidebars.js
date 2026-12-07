@@ -118,6 +118,11 @@ const sidebars = {
         },
         {
           type: 'doc',
+          id: 'api/renew',
+          label: 'Renew Phone-Number Line',
+        },
+        {
+          type: 'doc',
           id: 'api/send-sms',
           label: 'Send SMS',
         },

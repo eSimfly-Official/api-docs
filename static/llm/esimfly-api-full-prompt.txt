@@ -13,7 +13,8 @@ If the project is Node.js/TypeScript, do NOT hand-write HTTP calls: `npm install
 (https://github.com/eSimfly-Official/esimfly-sdk-nodejs). `new ESIMfly({ accessCode, secretKey })`
 exposes balance.get(), packages.list()/listAll()/sync(), orders.create({ packageCode, quantity,
 idempotencyKey })/get()/waitForEsim()/list(), esims.list()/find()/usage()/status()/networkEvents()/
-usageReport()/simCodes()/suspend()/activate()/cancel()/sendSms(), topups.packages()/create({ iccid, packageCode,
+usageReport()/simCodes()/renewQuote()/renew({ months, idempotencyKey })/suspend()/activate()/cancel()/
+sendSms(), topups.packages()/create({ iccid, packageCode,
 idempotencyKey })/get(), webhooks.get()/set(), plus verifyWebhookSignature()/constructWebhookEvent()
 (use 0.2.0+ for idempotent top-ups). It already implements
 sections 1, 2 and 4 below (signing, fresh request ids, typed ESIMflyError with `code`, idempotent
@@ -158,6 +159,8 @@ F) DIAGNOSTICS — support tools only, never in crons, never on page load.
    - POST /esims/cancel  (only before activation; refunds to balance; idempotent-safe)
    - POST /esims/send-sms { message <=500 chars }
    - POST /esims/sim-codes (PIN/PUK of a phone-number line, live; owner-only "Show codes", never cached)
+   - GET + POST /esims/renew (phone-number lines, can_extend = true: quote, then renew 1..maxMonths from the
+     balance with an Idempotency-Key — on customer action only, see 3.10c)
 
 G) WEBHOOKS — configure once, verify always.
    - PUT /webhooks { "webhook_url": "https://…", "events": ["esim.installed", "esim.status.changed", "esim.usage.threshold"] }
@@ -316,6 +319,19 @@ orders = number of sales, top-ups = number of top-ups, usage lookups = customer 
   install_pin = ePIN asked WHILE INSTALLING. Show to the line's owner only, on request; never log them.
   Errors: MISSING_IDENTIFIER | NOT_SUPPORTED (no SIM codes: data-only eSIM) | FORBIDDEN | ESIM_NOT_FOUND
   | 404 SIM_CODES_NOT_AVAILABLE | 409 ESIM_PENDING (not delivered yet) | 502 PROVIDER_ERROR (retry).
+
+3.10c GET /esims/renew?iccid=<iccid> (or ?esimId=)   then   POST /esims/renew   (phone-number lines, can_extend = true)
+  GET -> { success, data: { iccid, esimId, renewable, reason|null, price (ONE period, wallet currency), currency,
+       days, expiresAt|null, pendingRenewal, minMonths: 1, maxMonths: 12|1 } }   (nothing charged)
+  POST Headers: + Idempotency-Key: <your renewal id>   Body: { iccid|esimId, months?: 1..maxMonths (default 1) }
+  -> 200 { success, data: { status: "completed", iccid, esimId, renewalReference, orderId, newExpiryDate,
+       amount (= price x months), currency, months, duplicate } }
+  -> 202 { ... status: "processing", newExpiryDate: null }  (maxMonths 1 lines: charged, eSIMfly finishes or refunds)
+  maxMonths 12: each month adds a calendar month, charged only after the network extended the line.
+  maxMonths 1: one period per call, months != 1 -> INVALID_MONTHS.
+  Errors: MISSING_IDENTIFIER | INVALID_MONTHS | NOT_RENEWABLE | INSUFFICIENT_BALANCE { currentBalance,
+  requiredBalance, currency } | ACCOUNT_SUSPENDED | ESIM_NOT_FOUND | 409 RENEWAL_IN_PROGRESS | 409 RENEWAL_PENDING
+  | 502/500 RENEW_FAILED (not charged) | 500 RENEW_ERROR (retry with the SAME Idempotency-Key).
 
 3.11 POST /esims/usage-report   Body: { iccid|esimId, days?: 7 (max 90) }
   -> { success, data: { iccid, period_days, start_date, end_date,

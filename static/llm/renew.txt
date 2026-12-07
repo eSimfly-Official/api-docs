@@ -1,0 +1,56 @@
+# eSIMfly Business API — Renew Phone-Number Line (GET + POST /esims/renew) — prompt for AI coding assistants
+
+TASK: add a "Renew" action for a customer's phone-number line (package can_extend = true): show the
+quote, let the customer pick how many months (where allowed), renew from the partner balance, and update
+the line's expiry. One call per customer action; never in a loop, never without an idempotency key.
+
+COMMON RULES (apply to every eSIMfly request)
+- Base URL: https://esimfly.net/api/v1/business
+- Headers on every call: RT-AccessCode (esf_...), RT-RequestID (fresh UUID v4 per request; reuse -> 400 DUPLICATE_REQUEST),
+  RT-Timestamp (ms since epoch; >5 min old -> 401 INVALID_TIMESTAMP),
+  RT-Signature = UPPERCASE hex HMAC-SHA256(secretKey, timestamp + requestId + accessCode + rawBody).
+  rawBody = "" for GET; for POST/PUT sign the exact body string you send, with Content-Type: application/json.
+- Keep access code + secret key server-side in env vars. Never ship them to a browser or mobile app.
+- Responses: { success: true, ... } or { success: false, error|message, code }. Branch on `success` and `code`.
+- Rate limits are per API key, shown in the business dashboard (typically 100/minute, 1,000/hour, 10,000/day) -> RATE_LIMIT_EXCEEDED. Pace bulk work at <= 1 req/s.
+- Read `currency` from responses (USD | IQD | EUR | CHF | NOK = the account wallet currency; prices are quoted and charged in it). Never hard-code it. IQD amounts are integers.
+- Package codes are opaque strings: store and send back verbatim, never parse or prefix them.
+- Node.js/TypeScript: use the official SDK instead of raw HTTP — `npm install @esimfly/sdk`
+  (https://github.com/eSimfly-Official/esimfly-sdk-nodejs); it implements these rules. Other languages: implement the contract below.
+- Full multi-endpoint prompt: https://docs.esimfly.net/llm/esimfly-api-full-prompt.txt
+
+ENDPOINTS
+  Quote (nothing charged):
+    GET https://esimfly.net/api/v1/business/esims/renew?iccid=8934071234567890123   (or ?esimId=15757)
+    -> 200 { success: true, data: { iccid, esimId, renewable, reason|null, price (ONE period, wallet currency),
+             currency, days, expiresAt|null, pendingRenewal, minMonths: 1, maxMonths: 12|1 } }
+  Renew:
+    POST https://esimfly.net/api/v1/business/esims/renew
+    Headers: + Idempotency-Key: <your own unique renewal id, <=100 chars>   (or body.idempotencyKey)
+    Body: { "iccid": "8934071234567890123", "months": 3 }   (or esimId; months optional, default 1)
+    SDK (0.6.0+): await esimfly.esims.renewQuote({ iccid }); await esimfly.esims.renew({ iccid }, { months, idempotencyKey })
+    -> 200 { success: true, data: { status: "completed", iccid, esimId, renewalReference, orderId,
+             newExpiryDate, amount (= price x months), currency, months, duplicate } }
+    -> 202 { ... status: "processing", newExpiryDate: null }   (maxMonths 1 lines only: charged, eSIMfly finishes
+             the extension within hours or refunds the balance; poll GET /esims for the new expiry)
+
+  maxMonths 12 = 1-12 months per call, each adds a calendar month, charged ONLY after the network extended the line.
+  maxMonths 1  = one period per call; months != 1 -> 400 INVALID_MONTHS.
+
+ERRORS: 400 MISSING_IDENTIFIER | 400 INVALID_MONTHS | 400 NOT_RENEWABLE (message says why: expired > 7 days,
+  cancelled, plan no longer sold) | 400 INSUFFICIENT_BALANCE { currentBalance, requiredBalance, currency } |
+  403 ACCOUNT_SUSPENDED | 404 ESIM_NOT_FOUND (unknown, not yours, or not a phone-number line) |
+  409 RENEWAL_IN_PROGRESS | 409 RENEWAL_PENDING | 502/500 RENEW_FAILED (NOT charged) | 500 RENEW_ERROR.
+
+INTEGRATION PATTERN
+1. Offer "Renew" only on lines whose package had can_extend = true. Call the quote when the customer opens the
+   renew screen; show price x months in `currency`, a months picker from minMonths to maxMonths, and expiresAt.
+2. Hide the button / show `reason` when renewable = false.
+3. On confirm: create your own renewal record first, use its id as Idempotency-Key, then POST. On timeout or 5xx,
+   retry with the SAME key and a new RT-RequestID — you get the first renewal back (duplicate: true), never a
+   second charge. Never retry without a key.
+4. completed -> store newExpiryDate on your line. processing (202) -> mark "renewal in progress", do not renew
+   again, refresh the line from GET /esims later. RENEW_FAILED -> tell the customer nothing was charged.
+5. INSUFFICIENT_BALANCE -> alert your ops to top up the balance; show the customer a friendly retry message.
+
+DELIVERABLE: getRenewQuote(iccid) + renewLine(iccid, months, renewalId) in the shared client, and the renew screen.

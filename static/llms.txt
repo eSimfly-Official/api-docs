@@ -20,6 +20,7 @@
 - [eSIM Status (live)](https://docs.esimfly.net/llm/esim-status.txt)
 - [Network Events](https://docs.esimfly.net/llm/network-events.txt)
 - [SIM PIN & PUK](https://docs.esimfly.net/llm/sim-codes.txt)
+- [Renew Phone-Number Line](https://docs.esimfly.net/llm/renew.txt)
 - [Usage Report](https://docs.esimfly.net/llm/usage-report.txt)
 - [Suspend / Activate eSIM](https://docs.esimfly.net/llm/suspend-esim.txt)
 - [Cancel eSIM](https://docs.esimfly.net/llm/cancel-esim.txt)

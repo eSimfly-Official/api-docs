@@ -13,6 +13,7 @@ import esimsUsage from '@site/static/llm/esims-usage.txt';
 import esimStatus from '@site/static/llm/esim-status.txt';
 import networkEvents from '@site/static/llm/network-events.txt';
 import simCodes from '@site/static/llm/sim-codes.txt';
+import renew from '@site/static/llm/renew.txt';
 import usageReport from '@site/static/llm/usage-report.txt';
 import suspendEsim from '@site/static/llm/suspend-esim.txt';
 import cancelEsim from '@site/static/llm/cancel-esim.txt';
@@ -75,6 +76,11 @@ const prompts = {
     text: simCodes,
     title: 'SIM PIN & PUK',
     pattern: 'Owner-only "Show SIM codes" button on a phone-number line; fetched live on click, never logged or cached',
+  },
+  renew: {
+    text: renew,
+    title: 'Renew Phone-Number Line',
+    pattern: 'Quote on the renew screen, months picker up to maxMonths, one POST per customer action with an Idempotency-Key',
   },
   'usage-report': {
     text: usageReport,
