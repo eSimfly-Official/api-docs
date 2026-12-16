@@ -304,7 +304,11 @@ orders = number of sales, top-ups = number of top-ups, usage lookups = customer 
   -> { success, data: { iccid, status, esim_status, smdp_status, profile, unlimited,
        last_network: { operator, mcc, mnc, country, country_iso2, connection_type },
        device: { model, imei }, activation_date, last_usage_date, expiry_date,
-       data_usage: { used_gb, total_gb|null, unlimited } } }
+       data_usage: { used_gb, total_gb|null, unlimited },
+       fair_usage: { applies, period: "day", status: "full_speed"|"reduced_speed", window_start, window_end,
+         used_gb, full_speed_gb, full_speed_left_gb, speed_after, current_speed_limit|null } | null } }
+  fair_usage (unlimited only): the current 24-hour window - it starts when the plan was first used, not at
+  midnight, and full speed returns at window_end. Unlimited: data_usage.used_gb = the current window.
   Errors: MISSING_IDENTIFIER | FORBIDDEN | ESIM_NOT_FOUND | 502 PROVIDER_ERROR.
 
 3.10 POST /esims/network-events   Body: { iccid } | { esimId }
@@ -337,7 +341,11 @@ orders = number of sales, top-ups = number of top-ups, usage lookups = customer 
   -> { success, data: { iccid, period_days, start_date, end_date,
        summary: { total_data_mb, total_data_gb, avg_daily_mb, avg_daily_gb },
        daily_usage: [{ date, data_mb, data_gb }],
+       daily_windows: [{ window_start, window_end, current, data_mb, data_gb, full_speed_gb, reduced_speed,
+         speed_limit|null }],   // unlimited only: one row per 24-hour fair-usage window ([] otherwise)
+       fair_usage: { ...same as 3.9 } | null,
        by_country: [{ country, mcc, data_mb, data_gb, operators: [{ operator, mnc, data_mb, data_gb }] }] } }
+  Calendar days split a 24-hour window in two: answer speed questions from daily_windows / fair_usage.
 
 3.12 POST /esims/suspend   Body: { iccid|esimId, action: "suspend"|"activate" }   (eSIMfly eSIMs only)
   -> { success, message, data: { iccid, action, esim_status: "Disconnected"|"Active" } }

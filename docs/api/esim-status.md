@@ -82,8 +82,26 @@ Identify the eSIM by `iccid` (recommended) or `esimId`.
       "used_gb": 0,
       "total_gb": 1,
       "unlimited": false
-    }
+    },
+    "fair_usage": null
   }
+}
+```
+
+For an **unlimited** plan, `fair_usage` shows where the current 24-hour window stands, here past its full-speed data:
+
+```json
+"fair_usage": {
+  "applies": true,
+  "period": "day",
+  "status": "reduced_speed",
+  "window_start": "2026-12-16T21:30:00.000Z",
+  "window_end": "2026-12-17T21:30:00.000Z",
+  "used_gb": 3.12,
+  "full_speed_gb": 3,
+  "full_speed_left_gb": 0,
+  "speed_after": "1 Mbps",
+  "current_speed_limit": "1 Mbps"
 }
 ```
 
@@ -116,6 +134,15 @@ Identify the eSIM by `iccid` (recommended) or `esimId`.
 | data.data_usage.used_gb | Number | Data used, in GB |
 | data.data_usage.total_gb | Number/null | Plan allowance in GB (`null` for unlimited plans) |
 | data.data_usage.unlimited | Boolean | Whether the plan is unlimited |
+| data.fair_usage | Object/null | Unlimited plans only, `null` otherwise (and between windows). The fair-usage state of the current 24-hour window |
+| data.fair_usage.status | String | `full_speed` or `reduced_speed` (the window's full-speed data is used up) |
+| data.fair_usage.window_start / window_end | String | The current window (ISO 8601). Windows run 24 hours from when the plan was first used, not from midnight; full speed returns at `window_end` |
+| data.fair_usage.used_gb | Number | Data used in the current window |
+| data.fair_usage.full_speed_gb | Number/null | Full-speed data per window |
+| data.fair_usage.full_speed_left_gb | Number/null | Full-speed data left in the current window |
+| data.fair_usage.speed_after | String/null | Speed once the full-speed data is used, e.g. `1 Mbps` |
+| data.fair_usage.current_speed_limit | String/null | The speed limit in force now; `null` at full speed |
+| data.fair_usage.applies / period | Boolean / String | Same meaning as `fair_usage` on the package: `true` and `"day"` |
 
 ### Error Responses
 
@@ -192,4 +219,5 @@ async function getEsimStatus(iccid) {
 
 - Status is fetched **live** from the network on every call, so it always reflects the current state.
 - `last_network`, `device`, and `activation_date` are populated only once the eSIM has been installed and has connected to a network — they are `null` beforehand.
-- For unlimited plans, `data_usage.total_gb` is `null` and validity is governed by `expiry_date`.
+- For unlimited plans, `data_usage.total_gb` is `null` and validity is governed by `expiry_date`. `data_usage.used_gb` is the data used in the current 24-hour window.
+- Unlimited plans give a set amount of full-speed data per 24-hour window (`fair_usage.full_speed_gb`), then the speed is limited until the window ends. A window starts at the time the plan was first used, so it does not line up with calendar days: use `fair_usage` (or `daily_windows` from the [Usage Report](/docs/api/usage-report)) to tell a customer whether they are at reduced speed, not calendar-day totals.

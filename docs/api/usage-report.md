@@ -9,6 +9,8 @@ import LlmPrompt from '@site/src/components/LlmPrompt';
 
 Get a **daily data-usage report** for one of your eSIMs over a period (7, 14, or 30 days): total and average usage, a day-by-day breakdown, and a breakdown by country and operator. Useful for showing customers where and how much data they've used.
 
+For **unlimited** plans the report also lists the plan's **24-hour windows** (`daily_windows`) and the state of the current one (`fair_usage`). The full-speed data allowance resets per window, and a window starts at the time the plan was first used (e.g. 21:30 → 21:30), not at midnight. A calendar day can split a window in two, so `daily_usage` alone under-reads how much of a window's full-speed data was used.
+
 ## Endpoint
 
 ```
@@ -72,6 +74,8 @@ Identify the eSIM by `iccid` (recommended) or `esimId`.
     "daily_usage": [
       { "date": "2026-06-27", "data_mb": 1260, "data_gb": 1.23 }
     ],
+    "daily_windows": [],
+    "fair_usage": null,
     "by_country": [
       {
         "country": "Turkey",
@@ -100,6 +104,14 @@ Identify the eSIM by `iccid` (recommended) or `esimId`.
 | data.daily_usage | Array | Per-day usage, newest first |
 | data.daily_usage[].date | String | Day (`YYYY-MM-DD`) |
 | data.daily_usage[].data_mb / data_gb | Number | Data used that day |
+| data.daily_windows | Array | Unlimited plans only (empty otherwise): one row per 24-hour fair-usage window, newest first |
+| data.daily_windows[].window_start / window_end | String | The window (ISO 8601) |
+| data.daily_windows[].current | Boolean | `true` for the window running now |
+| data.daily_windows[].data_mb / data_gb | Number | Data used in the window |
+| data.daily_windows[].full_speed_gb | Number/null | Full-speed data per window |
+| data.daily_windows[].reduced_speed | Boolean | The window's full-speed data was used up, so the speed was limited for the rest of it |
+| data.daily_windows[].speed_limit | String/null | The speed limit reached in the window, e.g. `1 Mbps`; `null` if never limited |
+| data.fair_usage | Object/null | Unlimited plans only: the current window's state - same object as `fair_usage` in [eSIM Status](/docs/api/esim-status) |
 | data.by_country | Array | Usage grouped by country |
 | data.by_country[].country | String | Country name |
 | data.by_country[].mcc | String | Mobile Country Code |
@@ -108,6 +120,47 @@ Identify the eSIM by `iccid` (recommended) or `esimId`.
 | data.by_country[].operators[].operator | String | Operator name |
 | data.by_country[].operators[].mnc | String | Mobile Network Code |
 | data.by_country[].operators[].data_mb / data_gb | Number | Data used on that operator |
+
+### Unlimited plans: 24-hour windows
+
+For an unlimited plan first used at 21:30 UTC, the calendar days show 1.5 GB and 2.5 GB, while the window that ran 21:30 → 21:30 used 4 GB and passed its 3 GB of full-speed data:
+
+```json
+"daily_windows": [
+  {
+    "window_start": "2026-12-16T21:30:00.000Z",
+    "window_end": "2026-12-17T21:30:00.000Z",
+    "current": true,
+    "data_mb": 150,
+    "data_gb": 0.15,
+    "full_speed_gb": 3,
+    "reduced_speed": false,
+    "speed_limit": null
+  },
+  {
+    "window_start": "2026-12-15T21:30:00.000Z",
+    "window_end": "2026-12-16T21:30:00.000Z",
+    "current": false,
+    "data_mb": 4096,
+    "data_gb": 4,
+    "full_speed_gb": 3,
+    "reduced_speed": true,
+    "speed_limit": "1 Mbps"
+  }
+],
+"fair_usage": {
+  "applies": true,
+  "period": "day",
+  "status": "full_speed",
+  "window_start": "2026-12-16T21:30:00.000Z",
+  "window_end": "2026-12-17T21:30:00.000Z",
+  "used_gb": 0.15,
+  "full_speed_gb": 3,
+  "full_speed_left_gb": 2.85,
+  "speed_after": "1 Mbps",
+  "current_speed_limit": null
+}
+```
 
 ### Error Responses
 

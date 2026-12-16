@@ -30,7 +30,11 @@ RESPONSE 200
       last_network: { operator, mcc, mnc, country, country_iso2, connection_type },   // null fields until first connection
       device: { model, imei },                                                          // null until installed
       activation_date|null, last_usage_date|null, expiry_date|null,
-      data_usage: { used_gb, total_gb|null (unlimited), unlimited } } }
+      data_usage: { used_gb, total_gb|null (unlimited), unlimited },   // unlimited: used_gb = current 24-hour window
+      fair_usage: { applies, period: "day", status: "full_speed"|"reduced_speed", window_start, window_end,
+                    used_gb, full_speed_gb, full_speed_left_gb, speed_after, current_speed_limit|null } | null } }
+      // fair_usage: unlimited plans only. Windows start when the plan was first used, not at midnight;
+      // full speed returns at window_end. Use it to answer "why is my data slow?".
   The stored record on eSIMfly is refreshed with these values at the same time.
 
 ERRORS: 400 MISSING_IDENTIFIER; 403 FORBIDDEN (not your eSIM); 404 ESIM_NOT_FOUND; 502 PROVIDER_ERROR (network unreachable — show "try again", do not auto-retry in a loop).
