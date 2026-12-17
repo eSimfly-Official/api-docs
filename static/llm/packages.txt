@@ -27,8 +27,10 @@ COMMON RULES (apply to every eSIMfly request)
 ENDPOINT
   GET https://esimfly.net/api/v1/business/esims/packages?page=1&limit=100
   Query params: page (default 1), limit (default 50, max 100),
-                type = local | localesim | regional | global   (optional; "local" includes "localesim" = single-country
-                       plans on a local carrier profile, "localesim" returns only those; enterprise self-service accounts get "enterprise"),
+                type = local | localesim | localip | regional | global   (optional; "local" includes "localesim" = single-country
+                       plans on a local carrier profile, "localesim" returns only those; "localip" = Local IP plans (roaming, internet
+                       exits in breakout_country) - "local" includes the single-country ones, "regional" the multi-country ones,
+                       "localip" returns only those; enterprise self-service accounts get "enterprise"),
                 search = country/region name        (optional; ad-hoc lookups only — NOT for the sync).
 
 RESPONSE 200
@@ -36,7 +38,7 @@ RESPONSE 200
     "pagination": { "page": 1, "limit": 100, "total": 7123, "total_pages": 72 } } }
   Package = {
     package_code: string (OPAQUE — "1648812", "1654977", "ent_1234567"),
-    name, region, type: "local"|"localesim"|"regional"|"global"|"enterprise",
+    name, region, type: "local"|"localesim"|"localip"|"regional"|"global"|"enterprise",
     data_amount_gb: number, validity_days: int (100000 = never expires), cost: number (YOUR buy price = what an order charges),
     activation_policy?: "on_first_connection"|"first_use"|"immediate",   // when validity starts: first network connection
                                            // or at purchase ("immediate"). Every eSIMfly package: "on_first_connection"

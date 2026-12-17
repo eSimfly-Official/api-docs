@@ -193,9 +193,11 @@ orders = number of sales, top-ups = number of top-ups, usage lookups = customer 
        // enterprise only:
        source: "enterprise", account: string, live: boolean, as_of: ISO } }
 
-3.2 GET /esims/packages?page=1&limit=100[&type=local|localesim|regional|global][&search=Turkey]
+3.2 GET /esims/packages?page=1&limit=100[&type=local|localesim|localip|regional|global][&search=Turkey]
   type=local includes "localesim" (Local eSIMs: single-country plans on a local carrier profile);
-  type=localesim returns only those.
+  type=localesim returns only those. "localip" = Local IP (roaming plan whose internet exits in
+  breakout_country, e.g. US IP on AT&T/Verizon; data roaming on): type=local includes single-country
+  ones, type=regional multi-country ones, type=localip returns only those.
   -> { success, data: { packages: Package[], pagination: { page, limit, total, total_pages } } }
   Package: { package_code, name, region, type, data_amount_gb, validity_days (100000 = never expires),
     cost, currency, activation_policy? ("on_first_connection"/"first_use" = validity starts at first
@@ -224,7 +226,8 @@ orders = number of sales, top-ups = number of top-ups, usage lookups = customer 
     phone-number lines and Local eSIMs: their home network's country - UK GB, French FR, Spanish ES, Russia RU),
     daily_data_gb (day-based plans: high-speed GB per day),
     notes: string[] (provider-stated restrictions / setup steps in English - show before purchase) }
-  type may also be "localesim" (single-country plan on a local carrier profile).
+  type may also be "localesim" (single-country plan on a local carrier profile) or "localip"
+  (Local IP: roams, internet exits in breakout_country; one or several countries).
   countries: for a local plan with roaming, the home country AND every roaming country.
   Notes: only >=1 GB packages are returned; sorted local -> regional -> global; enterprise
   self-service accounts get type "enterprise" and ent_ codes.
