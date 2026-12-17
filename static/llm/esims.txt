@@ -36,6 +36,12 @@ RESPONSE 200
       install_pin, sim_pin, apn, has_hotspot, breakout_country, breakout_country_code, fair_usage }],
     pagination: { page, limit, total, total_pages } } }
   Status mapping: NEW (not activated), ACTIVE, EXPIRED, CANCELLED, DEPLETED, DELETED.
+  validity.activated_at = PURCHASE time (not first use). validity.expires_at: plan end; before first use the
+  activation deadline, or null = none (eSIMfly plans start at first use, never expire unused); is_expired is
+  false while expires_at is null - never apply your own 60-day rule.
+  profile_status: null = not downloaded | "BPP installation" = downloading | "Enable"/"Disable" = installed |
+  "Delete" = deleted from the phone; a profile downloads only once, so NEW + "Delete" = abandoned
+  (esim_status "Deleted"), cannot be reinstalled. NEW + anything else = still valid.
   install_pin: 6-digit ePIN some eSIMs ask for WHILE INSTALLING — show it with the QR code (null = none).
   sim_pin: SIM PIN delivered with the eSIM (null = none; phone-number lines: fetch PIN/PUK on request with
   POST /esims/sim-codes, never per row of this list). apn: the APN to enter if data does not connect

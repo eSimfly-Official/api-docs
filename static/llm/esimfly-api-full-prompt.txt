@@ -284,6 +284,10 @@ orders = number of sales, top-ups = number of top-ups, usage lookups = customer 
        install_pin, sim_pin, apn, has_hotspot, breakout_country, breakout_country_code, fair_usage }],
        pagination } }
   Unlimited plans: total_mb = 0, remaining_mb = 0, is_unlimited = true.
+  validity.activated_at = PURCHASE time. validity.expires_at: plan end; before first use the activation
+  deadline, or null = none (eSIMfly plans start at first use and never expire unused; is_expired stays false).
+  profile_status: null = not downloaded | "BPP installation" | "Enable"/"Disable" = installed | "Delete" =
+  deleted from the phone (downloads only once: NEW + "Delete" = abandoned, esim_status "Deleted").
   install_pin: 6-digit ePIN some eSIMs ask for WHILE INSTALLING - give it to the customer with the
   QR code (null = none). sim_pin: SIM PIN shipped with the eSIM (null = none; phone-number lines carry
   PIN/PUK in POST /esims/sim-codes instead). apn: the APN to enter
@@ -304,7 +308,7 @@ orders = number of sales, top-ups = number of top-ups, usage lookups = customer 
   -> { success, data: { iccid, status, esim_status, smdp_status, profile, unlimited,
        last_network: { operator, mcc, mnc, country, country_iso2, connection_type },
        device: { model, imei }, activation_date, last_usage_date, expiry_date,
-       data_usage: { used_gb, total_gb|null, unlimited },
+       data_usage: { used_gb, total_gb|null, unlimited },   // profile: Enabled|Disabled|Deleted|Not Installed
        fair_usage: { applies, period: "day", status: "full_speed"|"reduced_speed", window_start, window_end,
          used_gb, full_speed_gb, full_speed_left_gb, speed_after, current_speed_limit|null } | null } }
   fair_usage (unlimited only): the current 24-hour window - it starts when the plan was first used, not at

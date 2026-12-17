@@ -113,9 +113,9 @@ For an **unlimited** plan, `fair_usage` shows where the current 24-hour window s
 | message | String | Human-readable summary |
 | data.iccid | String | The ICCID of the eSIM |
 | data.status | String | Lifecycle status (e.g. `NEW`, `ACTIVE`, `EXPIRED`, `DEPLETED`) |
-| data.esim_status | String | Installation/usage state: `New`, `Not Active`, `Active`, `Installed`, or `Assigned (Not Installed)` |
+| data.esim_status | String | Installation/usage state: `New`, `Not Active`, `Active`, `Installed`, `Deleted` (never used, profile deleted from the phone) or `Assigned (Not Installed)` |
 | data.smdp_status | String | SM-DP+ profile status |
-| data.profile | String/null | eSIM profile installation state: `Enabled`, `Disabled`, or `Not Installed` |
+| data.profile | String/null | eSIM profile state on the phone: `Enabled`, `Disabled`, `Deleted` (deleted from the phone; a profile downloads only once, so it cannot be installed again) or `Not Installed`. `BPP installation` while it is being downloaded |
 | data.unlimited | Boolean | Whether the plan is unlimited |
 | data.last_network | Object | The network the eSIM most recently connected to (null fields if it has not connected yet) |
 | data.last_network.operator | String | Network operator name |
@@ -129,7 +129,7 @@ For an **unlimited** plan, `fair_usage` shows where the current 24-hour window s
 | data.device.imei | String | Device IMEI |
 | data.activation_date | String/null | When the eSIM was first activated (ISO 8601), or `null` if not activated |
 | data.last_usage_date | String/null | Timestamp of the most recent data session (ISO 8601), derived from the network event log |
-| data.expiry_date | String/null | When the plan expires (ISO 8601) |
+| data.expiry_date | String/null | When the plan expires (ISO 8601). `null` while a plan that starts at first use has not started (eSIMfly plans have no activation deadline) |
 | data.data_usage | Object | Data usage summary |
 | data.data_usage.used_gb | Number | Data used, in GB |
 | data.data_usage.total_gb | Number/null | Plan allowance in GB (`null` for unlimited plans) |

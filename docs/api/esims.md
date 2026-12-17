@@ -120,9 +120,9 @@ This endpoint requires HMAC authentication. See [Authentication](/docs/api-authe
 | data.is_unlimited | Boolean | Whether plan has unlimited data |
 | validity | Object | Validity period information |
 | validity.days | Integer | Total validity days |
-| validity.activated_at | String | Activation timestamp (ISO 8601) |
-| validity.expires_at | String | Expiration timestamp (ISO 8601) |
-| validity.is_expired | Boolean | Whether eSIM has expired |
+| validity.activated_at | String | When the eSIM was **bought** (ISO 8601), not when it was first used. For the first-use time, use `activation_date` from [eSIM Status](/docs/api/esim-status) |
+| validity.expires_at | String/null | When the plan ends (ISO 8601). Before first use: the activation deadline, or `null` when the plan has none. eSIMfly plans start at first use and have no activation deadline, so they stay `null` until first used |
+| validity.is_expired | Boolean | `true` once `expires_at` has passed. Always `false` while `expires_at` is `null` |
 | qr_code | String | QR code URL for installation |
 | qr_code_base64 | String | Base64 QR code data (only if include_base64=true) |
 | manual_installation | Object | Manual installation information |
@@ -137,8 +137,8 @@ This endpoint requires HMAC authentication. See [Authentication](/docs/api-authe
 | phone_number | String/null | Phone number included with the eSIM (O2, Vodafone, Bouygues Telecom, Orange packages) |
 | imsi | String/null | IMSI of the eSIM profile |
 | sim_status | String/null | Provider SIM resource status (e.g. `AFFECTED` = assigned, `FREE` = released). **Not** an SM-DP+ status. |
-| esim_status | String/null | Human-readable lifecycle label: `New`, `Assigned (Not Installed)`, `Installed`, `Active`, `Not Active` |
-| profile_status | String/null | eSIM profile (BPP) install status (e.g. `Enable`, `Disable`) |
+| esim_status | String/null | Human-readable lifecycle label: `New`, `Assigned (Not Installed)`, `Installed`, `Deleted` (never used, profile deleted from the phone), `Active`, `Not Active` |
+| profile_status | String/null | eSIM profile state on the phone: `null` = not downloaded yet; `BPP installation` = being downloaded; `Enable` = installed and switched on; `Disable` = installed, switched off (still usable); `Delete` = installed and then deleted from the phone. A profile downloads only once, so a deleted one cannot be installed again |
 | install_pin | String/null | 6-digit installation ePIN. Some eSIMs ask for it on the phone **while installing** — give it to your customer together with the QR code. `null` when the eSIM needs none |
 | sim_pin | String/null | SIM PIN delivered with the eSIM, for eSIMs that ship one. Needed only if the phone asks for a SIM PIN. `null` otherwise. Phone-number lines: get PIN / PUK / PIN2 / PUK2 from [`POST /esims/sim-codes`](/docs/api/sim-codes) |
 | apn | String/null | APN to enter in the phone's mobile data settings if data does not connect by itself. eSIMfly eSIMs: `"plus"` or `"internet"`, depending on the package (phones normally set it automatically). Other eSIMs: set only when the provider says data may need a manual APN. `null` means the APN is configured automatically |
@@ -163,6 +163,18 @@ The API returns standardized status values that map various provider statuses:
 | CANCELLED | Cancelled by user/system | canceled, cancelled, cancel |
 | DEPLETED | Data fully consumed | depleted |
 | DELETED | Permanently deleted | deleted |
+
+### Unused, installed and deleted eSIMs
+
+An eSIM that has not been used yet has `status` `NEW`. Use `profile_status` to tell the cases apart:
+
+| `status` | `profile_status` | Meaning |
+|----------|------------------|---------|
+| `NEW` | `null` | Not installed yet. Valid |
+| `NEW` | `Enable` / `Disable` | Installed on a phone, plan not started. Valid |
+| `NEW` | `Delete` | Installed, then deleted from the phone before use. **Cannot be installed again**; `esim_status` is `Deleted` |
+
+eSIMfly plans have no activation deadline: an unused eSIM does not expire, and `validity.expires_at` stays `null` until the plan starts at first use.
 
 ## Examples
 

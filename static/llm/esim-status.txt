@@ -25,11 +25,11 @@ ENDPOINT
 
 RESPONSE 200
   { success: true, message: "Live eSIM status retrieved", data: {
-      iccid, status: "NEW"|"ACTIVE"|"EXPIRED"|"DEPLETED", esim_status: "New"|"Not Active"|"Active"|"Installed"|"Assigned (Not Installed)",
-      smdp_status, profile: "Enabled"|"Disabled"|"Not Installed"|null, unlimited,
+      iccid, status: "NEW"|"ACTIVE"|"EXPIRED"|"DEPLETED", esim_status: "New"|"Not Active"|"Active"|"Installed"|"Deleted"|"Assigned (Not Installed)",
+      smdp_status, profile: "Enabled"|"Disabled"|"Deleted"|"Not Installed"|null, unlimited,
       last_network: { operator, mcc, mnc, country, country_iso2, connection_type },   // null fields until first connection
       device: { model, imei },                                                          // null until installed
-      activation_date|null, last_usage_date|null, expiry_date|null,
+      activation_date|null, last_usage_date|null, expiry_date|null,   // expiry_date null = plan starts at first use, not started
       data_usage: { used_gb, total_gb|null (unlimited), unlimited },   // unlimited: used_gb = current 24-hour window
       fair_usage: { applies, period: "day", status: "full_speed"|"reduced_speed", window_start, window_end,
                     used_gb, full_speed_gb, full_speed_left_gb, speed_after, current_speed_limit|null } | null } }

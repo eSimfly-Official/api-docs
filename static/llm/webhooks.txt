@@ -43,7 +43,7 @@ DELIVERY (eSIMfly -> us)
   Body: { "event": "<name>", "timestamp": "<ISO>", "data": { iccid, esim_id, package_code, order_reference, source, ...event fields } }
   Event fields:
     esim.installed        { eid, imsi, installed_at }
-    esim.profile.updated  { profile_status: "BPP installation"|"Enable"|"Disable"|"Delete", profile: "Enabled"|"Disabled"|"Not Installed", previous_profile_status, eid, imsi, changed_at }
+    esim.profile.updated  { profile_status: "BPP installation"|"Enable"|"Disable"|"Delete", profile: "Enabled"|"Disabled"|"Deleted"|"Not Installed", previous_profile_status, eid, imsi, changed_at }
     esim.status.changed   { old_status, new_status, changed_at, expiry_date }
     esim.usage.threshold  { threshold_remaining_mb: 500|200|100|50, used_percent, used_gb, total_gb, remaining_gb, package_id, reported_at }
     esim.provisioned      { iccid, qr_code_url, lpa_string, direct_apple_install_url, direct_android_install_url, package_name }

@@ -140,7 +140,8 @@ Body shape is the same for every event:
 }
 ```
 `profile_status` is the raw network value (`BPP installation`, `Enable`, `Disable`, `Delete`); `profile` is the
-friendly label used by [eSIM Status](/docs/api/esim-status) (`Enabled`, `Disabled`, `Not Installed`).
+friendly label used by [eSIM Status](/docs/api/esim-status) (`Enabled`, `Disabled`, `Deleted`, `Not Installed`). `Delete` / `Deleted` means the
+profile was deleted from the phone: a profile downloads only once, so it cannot be installed again.
 
 **`esim.status.changed`**
 ```json
