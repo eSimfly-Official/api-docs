@@ -180,7 +180,7 @@ This endpoint requires HMAC authentication. See [Authentication](/docs/api-authe
 | type | String | Package type: `"local"`, `"localesim"` (single-country plan on a local carrier profile), `"localip"` ("Local IP": a single-country roaming plan whose internet exits in that country, `breakout_country` — e.g. "United States 5 GB 30 Days" roams on AT&T / Verizon with a US IP address; data roaming must be on. Multi-country plans with one IP country are `"regional"`), `"regional"`, `"global"`, or `"enterprise"` for an enterprise self-service account's own packages |
 | data_amount_gb | Number | Data allowance in GB |
 | validity_days | Integer | Validity period in days, counted from the moment `activation_policy` says validity starts. `100000` means the plan does not expire (Non-Expiring and Cruise Satellite plans) |
-| activation_policy | String | When validity starts: `"on_first_connection"` / `"first_use"` = when the eSIM first connects to a network; `"immediate"` = at purchase. `"on_first_connection"` on every eSIMfly package; returned on Local eSIMs and phone-number lines too. Omitted when the provider does not say |
+| activation_policy | String | When validity starts: `"on_first_connection"` / `"first_use"` = when the eSIM first connects to a network; `"install"` = when the eSIM is installed on the device; `"immediate"` = at purchase. `"on_first_connection"` on every eSIMfly package; returned on Local eSIMs and phone-number lines too. Omitted when the provider does not say |
 | cost | Number | Your buy price, in `currency` — the price an order charges |
 | currency | String | Your account (wallet) currency: `USD`, `IQD`, `EUR`, `CHF` or `NOK` (`EUR` for an [enterprise account](/docs/enterprise-accounts)) |
 | cost_usd | Number/null | The same buy price in USD before conversion (some providers only) |
@@ -242,7 +242,7 @@ These fields are included for packages that come with a phone number (UK, France
 | has_hotspot | Boolean | Hotspot/tethering support (eSIMfly packages carry it too, see above) |
 | can_extend | Boolean | Phone-number line that can be renewed on the same number, see [Renew Phone-Number Line](/docs/api/renew) |
 | is_recurring | Boolean | Legacy flag. Lines are always sold for one period; use `can_extend` to decide whether renewals are offered |
-| activation_policy | String | `"immediate"`, `"first_use"` or `"on_first_connection"` (see [Package Fields](#package-fields)) |
+| activation_policy | String | `"immediate"`, `"install"`, `"first_use"` or `"on_first_connection"` (see [Package Fields](#package-fields)) |
 | data_breakdown | Object/null | UK vs roaming data split (`uk_data_gb`, `roaming_data_gb`) |
 | roaming | Object/null | `{ data_gb, zone }`. On these lines `data_amount_gb` is the **home-country** allowance; `roaming` is the allowance usable while roaming in `zone` (e.g. `"EU"`, `"EU27 + UK"`) |
 | voice_description | String/null | The voice allowance in the provider's own words, e.g. `"Unlimited Spain + 1'000 min International"` |

@@ -201,7 +201,7 @@ orders = number of sales, top-ups = number of top-ups, usage lookups = customer 
   -> { success, data: { packages: Package[], pagination: { page, limit, total, total_pages } } }
   Package: { package_code, name, region, type, data_amount_gb, validity_days (100000 = never expires),
     cost, currency, activation_policy? ("on_first_connection"/"first_use" = validity starts at first
-    network connection, "immediate" = at purchase; every eSIMfly package: "on_first_connection"),
+    network connection, "install" = at eSIM installation, "immediate" = at purchase; every eSIMfly package: "on_first_connection"),
     features: { voice_minutes, sms_count, is_rechargeable }, is_unlimited, has_voice, has_sms,
     countries?: ["US",...], locationNetworkList: [{ locationName, locationLogo,
     operatorList: [{ operatorName, networkType }] }], networks?: [{ network_id, network_name,
@@ -217,7 +217,7 @@ orders = number of sales, top-ups = number of top-ups, usage lookups = customer 
     // features.voice_minutes / sms_count: a number OR the string "unlimited"
     // phone-number line extras (optional):
     phone_number, network_carrier, has_5g, has_hotspot, can_extend, is_recurring,
-    activation_policy: "immediate"|"first_use"|"on_first_connection", data_breakdown, voice_details,
+    activation_policy: "immediate"|"install"|"first_use"|"on_first_connection", data_breakdown, voice_details,
     roaming: { data_gb, zone } (data_amount_gb = home allowance, roaming = allowance in `zone`),
     voice_description, flag_url, cost_usd (same buy price in USD, some providers),
     // plan details (optional, some providers; missing = null):

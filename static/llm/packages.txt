@@ -40,8 +40,8 @@ RESPONSE 200
     package_code: string (OPAQUE — "1648812", "1654977", "ent_1234567"),
     name, region, type: "local"|"localesim"|"localip"|"regional"|"global"|"enterprise",
     data_amount_gb: number, validity_days: int (100000 = never expires), cost: number (YOUR buy price = what an order charges),
-    activation_policy?: "on_first_connection"|"first_use"|"immediate",   // when validity starts: first network connection
-                                           // or at purchase ("immediate"). Every eSIMfly package: "on_first_connection"
+    activation_policy?: "on_first_connection"|"first_use"|"install"|"immediate",   // when validity starts: first network connection,
+                                           // eSIM installation ("install") or at purchase ("immediate"). Every eSIMfly package: "on_first_connection"
     currency: "USD"|"IQD"|"EUR"|"CHF"|"NOK" (account wallet currency), cost_usd?, flag_url?,
     features: { voice_minutes: number|"unlimited", sms_count: number|"unlimited", is_rechargeable },
     is_unlimited, has_voice, has_sms,
@@ -59,7 +59,7 @@ RESPONSE 200
                                            // truly unlimited, never slowed (Local eSIMs e.g. rl_RU-*, own-number lines,
                                            // "No-Throttling" plans). Omitted = no stated policy (read `notes`)
     // phone-number line extras (optional): phone_number, network_carrier, has_5g, has_hotspot, can_extend,
-    // is_recurring, activation_policy: "immediate"|"first_use"|"on_first_connection", data_breakdown,
+    // is_recurring, activation_policy: "immediate"|"install"|"first_use"|"on_first_connection", data_breakdown,
     // roaming: { data_gb, zone } (data_amount_gb = HOME allowance; roaming = allowance inside `zone`),
     // voice_description (provider wording), voice_details
     // plan details (optional, some providers; missing = null):
