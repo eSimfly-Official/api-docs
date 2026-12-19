@@ -69,8 +69,10 @@ RESPONSE 200
     // daily_data_gb (day-based plans: high-speed GB per day), notes: string[] (provider-stated restrictions and
     // setup steps in English, e.g. "Hotspot / tethering is not supported" — show them to the customer before purchase)
   }
-  Notes: only packages >= 1 GB are returned; sorted local -> regional -> global; duplicate unlimited
-  plans are collapsed to the cheapest per duration.
+  Notes: only packages >= 1 GB are returned; sorted local -> regional -> global; same-spec packages
+  (destination + data amount or daily allowance + validity) are collapsed to the cheapest - localesim,
+  localip and phone-number plans never collapse into roaming plans; account setting, on by default;
+  a stored package code can still be ordered.
 
 SYNC ALGORITHM (implement exactly)
 1. Job runs every 6–12 hours (cron) and on demand from an admin "Sync now" button. Use a lock so

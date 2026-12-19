@@ -522,7 +522,7 @@ Not a business account:
 - **Currency Preference**: Set your preferred currency in the business dashboard settings
 - Packages are sorted: local plans first (sorted by GB, then unlimited by days), followed by regional, then global
 - Only packages with 1GB or more data are returned (small packages under 1GB are filtered out)
-- Duplicate unlimited plans are filtered, showing only the cheapest option per duration
+- Same-spec packages are collapsed: for each destination, data amount (or daily allowance) and validity only the cheapest package is listed. Local eSIM (`localesim`), Local IP (`localip`) and plans with a phone number are never collapsed into a plain roaming plan. This is an account setting, on by default — ask your account manager if you want every package listed instead. A package code you already store can still be ordered.
 - The `cost` field shows your cost price (your profit margin is not exposed)
 - Package availability may change based on provider stock
 - Use the `type` parameter to filter packages by coverage type (local/regional/global)
